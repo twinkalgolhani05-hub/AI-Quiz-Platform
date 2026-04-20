@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuizForstud — Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet" />
+    <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #120e0f;
+      --surface2: #0b0b0d;
+      --border: #2a2a3a;
+      --accent: #7c6af7;
+      --accent2: #f7a26a;
+      --text: #e8e8f0;
+      --muted: #6b6b85;
+      --success: #4ade80;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    h1,h2,h3,.font-display { font-family: 'Syne', sans-serif; }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,106,247,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,106,247,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+    }
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 900;
+      font-size: 1.3rem;
+      padding: 0 24px 28px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .logo span { color: var(--accent); }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 24px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      text-decoration: none;
+      border-left: 2px solid transparent;
+    }
+    .nav-item:hover { color: var(--text); background: var(--surface2); }
+    .nav-item.active {
+      color: var(--accent);
+      background: rgba(124,106,247,0.08);
+      border-left-color: var(--accent);
+    }
+    .nav-item .icon { width: 18px; height: 18px; flex-shrink: 0; }
+
+    .main { margin-left: 220px; padding: 32px 36px; position: relative; z-index: 1; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .card:hover::before { opacity: 1; }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .badge-success { background: rgba(74,222,128,0.12); color: var(--success); }
+    .badge-danger  { background: rgba(248,113,113,0.12); color: var(--danger); }
+    .badge-accent  { background: rgba(124,106,247,0.15); color: var(--accent); }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 600%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 1s ease;
+    }
+
+    .activity-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .glow { box-shadow: 0 0 30px rgba(124,106,247,0.15); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.5s ease forwards; }
+    .delay-1 { animation-delay: 0.1s; opacity: 0; }
+    .delay-2 { animation-delay: 0.2s; opacity: 0; }
+    .delay-3 { animation-delay: 0.3s; opacity: 0; }
+    .delay-4 { animation-delay: 0.4s; opacity: 0; }
+  </style>
+  </head>
+  <body>
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="logo">Quiz<span>Forge</span></div>
+
+      <a href="dashboard.html" class="nav-item active">
+        <svg class="icon" fill="none" stroke="currentColor"
+          viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"
+            stroke-width="1.8" /><rect x="14" y="3" width="7" height="7" rx="1"
+            stroke-width="1.8" /><rect x="3" y="14" width="7" height="7" rx="1"
+            stroke-width="1.8" /><rect x="14" y="14" width="7" height="7" rx="1"
+            stroke-width="1.8" /></svg>
+        Dashboard
+      </a>
+      <a href="setup.html" class="nav-item">
+        <svg class="icon" fill="none" stroke="currentColor"
+          viewBox="0 0 24 24"><path
+            d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z"
+            stroke-width="1.8" /></svg>
+        New Quiz
+      </a>
+      <a href="#" class="nav-item">
+        <svg class="icon" fill="none" stroke="currentColor"
+          viewBox="0 0 24 24"><path
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+            stroke-width="1.8" /></svg>
+        My Quizzes
+      </a>
+      <a href="#" class="nav-item">
+        <svg class="icon" fill="none" stroke="currentColor"
+          viewBox="0 0 24 24"><path
+            d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"
+            stroke-width="1.8" /><polyline points="13 2 13 9 20 9"
+            stroke-width="1.8" /></svg>
+        Reports
+      </a>
+      <a href="#" class="nav-item">
+        <svg class="icon" fill="none" stroke="currentColor"
+          viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"
+            stroke-width="1.8" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"
+            stroke-width="1.8" /></svg>
+        Profile
+      </a>
+
+      <div style="flex:1"></div>
+      <div
+        style="padding: 16px 24px; border-top: 1px solid var(--border); margin-top: 16px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div
+            style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem;">TG</div>
+          <div>
+            <div style="font-size:0.8rem;font-weight:600;">Twinkal Golhani</div>
+            <div style="font-size:0.7rem;color:var(--muted);">Free Plan</div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+
+      <!-- Header -->
+      <div class="fade-up"
+        style="display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;">
+        <div>
+          <h1
+            style="font-size:1.7rem;font-weight:800;letter-spacing:-0.03em;">Dashboard</h1>
+          <p style="color:var(--muted);font-size:0.875rem;margin-top:4px;">Track
+            your performance and insights</p>
+        </div>
+        <a href="setup.html"
+          style="background:var(--accent);color:white;padding:10px 20px;border-radius:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:0.875rem;text-decoration:none;display:flex;align-items:center;gap:8px;transition:opacity 0.2s;"
+          onmouseover="this.style.opacity=0.85"
+          onmouseout="this.style.opacity=1">
+          <svg width="16" height="16" fill="none" stroke="currentColor"
+            viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"
+              stroke-width="2.5" /><line x1="5" y1="12" x2="19" y2="12"
+              stroke-width="2.5" /></svg>
+          New Quiz
+        </a>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="fade-up delay-1"
+        style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;">
+        <div class="stat-card">
+          <div
+            style="font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px;">Total
+            Quizzes</div>
+          <div
+            style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-0.04em;">48</div>
+          <div style="margin-top:10px;"><span class="badge badge-success">↑ 12%
+              this week</span></div>
+        </div>
+        <div class="stat-card">
+          <div
+            style="font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px;">Avg.
+            Score</div>
+          <div
+            style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-0.04em;">73<span
+              style="font-size:1.1rem;color:var(--muted);">%</span></div>
+          <div style="margin-top:10px;"><span class="badge badge-success">↑ 5%
+              from last 2 days</span></div>
+        </div>
+        <div class="stat-card">
+          <div
+            style="font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px;">Questions
+            Solved</div>
+          <div
+            style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-0.04em;">150</div>
+          <div style="margin-top:10px;"><span class="badge badge-accent">All
+              time</span></div>
+        </div>
+        <div class="stat-card">
+          <div
+            style="font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px;">Best
+            Streak</div>
+          <div
+            style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-0.04em;">8 <span
+              style="font-size:1.1rem;color:var(--muted);"> days</span></div>
+          <div style="margin-top:10px;"><span
+              class="badge badge-danger">Current: 3 days</span></div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="fade-up delay-2"
+        style="display:grid;grid-template-columns:1.6fr 1fr;gap:20px;margin-bottom:28px;">
+        <!-- Performance Chart -->
+        <div class="card glow">
+          <div
+            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <div>
+              <h2
+                style="font-size:1rem;font-weight:70;letter-spacing:-0.02em;">Performance
+                Trend</h2>
+              <p
+                style="font-size:0.75rem;color:var(--muted);margin-top:3px;">Last
+                8 quizzes vs previous</p>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <span class="badge badge-accent">Recent</span>
+              <span
+                style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:60;background:rgba(247,162,106,0.12);color:var(--accent2);">Previous</span>
+            </div>
+          </div>
+          <canvas id="performanceChart" height="200"></canvas>
+        </div>
+
+        <!-- Donut Chart -->
+        <div class="card">
+          <h2
+            style="font-size:1rem;font-weight:80;letter-spacing:-0.02em;margin-bottom:4px;">Score
+            Breakdown</h2>
+          <p
+            style="font-size:0.75rem;color:var(--muted);margin-bottom:16px;">Last
+            quizzes analysis</p>
+          <div style="position:relative;display:flex;justify-content:center;">
+            <canvas id="donutChart" height="70" width="70"></canvas>
+            <div
+              style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;">
+              <div
+                style="font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;">78%</div>
+              <div style="font-size:0.68rem;color:var(--muted);">Score</div>
+            </div>
+          </div>
+          <div
+            style="display:flex;justify-content:center;gap:20px;margin-top:16px;">
+            <div style="text-align:center;">
+              <div
+                style="font-size:0.9rem;color:var(--muted);margin-bottom:2px;">Correct</div>
+              <div style="font-weight:70;color:var(--success);">39</div>
+            </div>
+            <div style="text-align:center;">
+              <div
+                style="font-size:0.9rem;color:var(--muted);margin-bottom:2px;">Wrong</div>
+              <div style="font-weight:70;color:var(--danger);">8</div>
+            </div>
+            <div style="text-align:center;">
+              <div
+                style="font-size:0.9rem;color:var(--muted);margin-bottom:2px;">Skipped</div>
+              <div style="font-weight:70;color:var(--muted);">13</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row -->
+      <div class="fade-up delay-3"
+        style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <!-- Recent Quizzes -->
+        <div class="card">
+          <div
+            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <h2
+              style="font-size:1rem;font-weight:700;letter-spacing:-0.02em;">Recent
+              Quizzes</h2>
+            <a href="#"
+              style="font-size:0.75rem;color:var(--accent);text-decoration:none;">View
+              all</a>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;"
+            id="recentQuizzes"></div>
+        </div>
+
+        <!-- Topic Performance -->
+        <div class="card">
+          <div
+            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <h2
+              style="font-size:1rem;font-weight:80;letter-spacing:-0.02em;">Topic
+              Performance</h2>
+            <span class="badge badge-accent">This week</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;"
+            id="topicProgress"></div>
+        </div>
+      </div>
+
+      <!-- Difficulty Radar -->
+      <div class="fade-up delay-4" style="margin-top:20px;">
+        <div class="card">
+          <div
+            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <div>
+              <h2
+                style="font-size:1rem;font-weight:700;letter-spacing:-0.02em;">Weekly
+                Quiz Activity</h2>
+              <p
+                style="font-size:0.75rem;color:var(--muted);margin-top:3px;">Questions
+                attempted per day</p>
+            </div>
+          </div>
+          <canvas id="barChart" height="80"></canvas>
+        </div>
+      </div>
+
+    </main>
+
+    <script>
+// ── Chart.js Global Defaults ──
+Chart.defaults.color = '#6b6b85';
+Chart.defaults.borderColor = '#2a2a3a';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+// ── Performance Line Chart ──
+const perfCtx = document.getElementById('performanceChart').getContext('2d');
+const gradientRecent = perfCtx.createLinearGradient(0, 0, 0, 200);
+gradientRecent.addColorStop(0, 'rgba(124,106,247,0.25)');
+gradientRecent.addColorStop(1, 'rgba(124,106,247,0)');
+
+const gradientPrev = perfCtx.createLinearGradient(0, 0, 0, 200);
+gradientPrev.addColorStop(0, 'rgba(247,162,106,0.2)');
+gradientPrev.addColorStop(1, 'rgba(247,162,106,0)');
+
+new Chart(perfCtx, {
+  type: 'line',
+  data: {
+    labels: ['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8'],
+    datasets: [
+      {
+        label: 'Recent',
+        data: [62, 70, 68, 75, 72, 80, 76, 83],
+        borderColor: '#7c6af7',
+        backgroundColor: gradientRecent,
+        borderWidth: 2.5,
+        pointBackgroundColor: '#7c6af7',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        fill: true,
+        tension: 0.45
+      },
+      {
+        label: 'Previous',
+        data: [55, 60, 62, 65, 70, 68, 72, 75],
+        borderColor: '#f7a26a',
+        backgroundColor: gradientPrev,
+        borderWidth: 2,
+        pointBackgroundColor: '#f7a26a',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        fill: true,
+        tension: 0.45,
+        borderDash: [5,4]
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1a1a25', borderColor: '#2a2a3a', borderWidth: 1, padding: 10 }},
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }},
+      y: { min: 40, max: 100, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v + '%' }}
+    }
+  }
+});
+
+// ── Donut Chart ──
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    datasets: [{
+      data: [39, 8, 13],
+      backgroundColor: ['#4ade80','#f87171','#3a3a50'],
+      borderWidth: 0,
+      hoverOffset: 4
+    }]
+  },
+  options: {
+    cutout: '72%',
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1a1a25', borderColor: '#2a2a3a', borderWidth: 1 }}
+  }
+});
+
+// ── Bar Chart ──
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets: [{
+      data: [25, 40, 30, 55, 45, 70, 35],
+      backgroundColor: ctx => {
+        const g = ctx.chart.ctx.createLinearGradient(0,0,0,150);
+        g.addColorStop(0,'rgba(124,106,247,0.8)');
+        g.addColorStop(1,'rgba(124,106,247,0.2)');
+        return g;
+      },
+      borderRadius: 6,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1a1a25', borderColor: '#2a2a3a', borderWidth: 1 }},
+    scales: {
+      x: { grid: { display: false }},
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v + ' Qs' }}
+    }
+  }
+});
+
+// ── Recent Quizzes ──
+async function loadRealPerformance() {
+  try {
+    const data = {
+  total_quizzes: 30,
+  avg_score: 78,
+  total_attempts: 30,
+  recent_attempts: [
+    { title: "C++ Inheritance ", score: 85, completed_at: "2026-04-15" },
+    { title: "Operating Systems - Semaphores", score: 62, completed_at: "2026-04-18" },
+    { title: "IoT Sensor Basics", score: 90, completed_at: "2026-04-20" }
+  ]
+};
+    const stats = document.querySelectorAll('.stat-card div:nth-child(2)');
+    
+    // Update the stat cards
+    stats[0].textContent = data.total_quizzes;
+    stats[1].innerHTML = `${data.avg_score}<span style="font-size:1.1rem;color:var(--muted);">%</span>`;
+    stats[2].textContent = data.total_attempts * 10; 
+
+    const container = document.getElementById('recentQuizzes');
+    container.innerHTML = ''; 
+
+    if (!data.recent_attempts || data.recent_attempts.length === 0) {
+      container.innerHTML = '<p style="color:var(--muted); font-size:0.8rem; padding:10px;">No quizzes taken yet.</p>';
+      return;
+    }
+
+    // Generate the HTML for each quiz
+    data.recent_attempts.forEach(q => {
+      container.innerHTML += `
+        <div style="display:flex;align-items:center;gap:14px;padding:10px;border-radius:8px;background:var(--surface2);border:1px solid var(--border); margin-bottom: 8px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.83rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${q.title}</div>
+            <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">${new Date(q.completed_at).toLocaleDateString()} · Score: ${q.score}%</div>
+            <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" style="width:${q.score}%"></div></div>
+          </div>
+        </div>`;
+    });
+  } catch (error) {
+    console.error("Error updating dashboard:", error);
+  }
+}
+
+// Automatically load your real data when the page opens
+window.addEventListener('DOMContentLoaded', loadRealPerformance);
+
+// ── Topic Progress ──
+const topics = [
+  { name: ' C++ Inheritance', pct: 78, color: '#7c6af7' },
+  { name: 'operating system', pct: 55, color: '#60a5fa' },
+  { name: 'IOT Sensor Basics', pct: 64, color: '#f7a26a' },
+  { name: 'c programming', pct: 91, color: '#4ade80' },
+  { name: 'OOPs c++', pct: 70, color: '#f472b6' },
+];
+const tp = document.getElementById('topicProgress');
+topics.forEach(t => {
+  tp.innerHTML += `
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:6px;">
+        <span style="font-weight:500;">${t.name}</span>
+        <span style="color:var(--muted);">${t.pct}%</span>
+      </div>
+      <div class="progress-bar">
+        <div style="height:100%;border-radius:3px;background:${t.color};width:${t.pct}%;transition:width 1.2s ease;"></div>
+      </div>
+    </div>`;
+});
+</script>
+  </body>
+</html>

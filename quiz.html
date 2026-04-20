@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizForge — Take Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--bg:#0a0a0f;--surface:#111118;--surface2:#1a1a25;--border:#2a2a3a;--accent:#7c6af7;--accent2:#f7a26a;--text:#e8e8f0;--muted:#6b6b85;--success:#4ade80;--danger:#f87171}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}
+    h1,h2,h3,.syne{font-family:'Syne',sans-serif}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(124,106,247,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,106,247,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+    .quiz-header{position:fixed;top:0;left:0;right:0;height:60px;background:rgba(17,17,24,0.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);z-index:20;display:flex;align-items:center;padding:0 28px;gap:20px}
+    .timer-ring{position:relative;width:44px;height:44px;flex-shrink:0}
+    .timer-ring svg{transform:rotate(-90deg)}
+    .timer-track{fill:none;stroke:var(--border);stroke-width:3}
+    .timer-fill{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke 0.5s}
+    .timer-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:0.65rem}
+    .prog-bar{flex:1;height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+    .prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width 0.4s ease}
+    .quiz-body{display:grid;grid-template-columns:1fr 280px;gap:24px;padding:88px 28px 40px;min-height:100vh;position:relative;z-index:1;max-width:1200px;margin:0 auto}
+    .q-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:36px}
+    .q-meta{font-size:0.75rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+    .q-text{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:700;line-height:1.65;margin-bottom:28px;letter-spacing:-0.01em}
+    .options{display:flex;flex-direction:column;gap:11px}
+    .option{display:flex;align-items:center;gap:16px;padding:15px 20px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;transition:all 0.18s;background:var(--surface2);position:relative}
+    .option:hover:not(.locked){border-color:var(--accent);background:rgba(124,106,247,0.07)}
+    .option.selected{border-color:var(--accent);background:rgba(124,106,247,0.1)}
+    .option.correct{border-color:var(--success);background:rgba(74,222,128,0.1)}
+    .option.wrong{border-color:var(--danger);background:rgba(248,113,113,0.1)}
+    .opt-letter{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem;flex-shrink:0;transition:all 0.18s}
+    .option.selected .opt-letter{background:var(--accent);border-color:var(--accent);color:white}
+    .option.correct .opt-letter{background:var(--success);border-color:var(--success);color:var(--bg)}
+    .option.wrong .opt-letter{background:var(--danger);border-color:var(--danger);color:white}
+    .opt-text{font-size:0.9rem;line-height:1.5;flex:1}
+    .nav-btns{display:flex;gap:12px;margin-top:26px;justify-content:space-between}
+    .btn{padding:11px 22px;border-radius:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem;cursor:pointer;transition:all 0.2s;border:none;display:flex;align-items:center;gap:8px}
+    .btn-ghost{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+    .btn-ghost:hover{color:var(--text);border-color:var(--accent)}
+    .btn-next{background:var(--accent);color:white}
+    .btn-next:hover{opacity:0.85;transform:translateY(-1px)}
+    .btn-skip{background:transparent;color:var(--muted);border:1px solid var(--border)}
+    .btn-skip:hover{color:var(--text)}
+    .sidebar-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+    .q-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+    .q-dot{width:100%;aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:700;cursor:pointer;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);transition:all 0.15s}
+    .q-dot:hover{border-color:var(--accent);color:var(--text)}
+    .q-dot.answered{background:rgba(124,106,247,0.2);border-color:var(--accent);color:var(--accent)}
+    .q-dot.skipped{background:rgba(250,204,21,0.1);border-color:#facc15;color:#facc15}
+    .q-dot.current{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 0 10px rgba(124,106,247,0.5)}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;max-width:480px;width:92%;text-align:center}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    .fade-up{animation:fadeUp 0.4s ease forwards}
+    @keyframes pop{0%{transform:scale(0.88)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+    .pop{animation:pop 0.4s ease}
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+    /* difficulty badge */
+    .diff-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:0.68rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase}
+    .diff-easy{background:rgba(74,222,128,0.12);color:var(--success);border:1px solid rgba(74,222,128,0.25)}
+    .diff-medium{background:rgba(250,204,21,0.12);color:#facc15;border:1px solid rgba(250,204,21,0.25)}
+    .diff-hard{background:rgba(248,113,113,0.12);color:var(--danger);border:1px solid rgba(248,113,113,0.25)}
+    .diff-mixed{background:rgba(124,106,247,0.12);color:var(--accent);border:1px solid rgba(124,106,247,0.25)}
+
+    /* no-timer badge */
+    .no-timer-badge{background:rgba(107,107,133,0.15);color:var(--muted);padding:6px 12px;border-radius:8px;border:1px solid var(--border);font-size:0.72rem;font-weight:600}
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="quiz-header">
+  <div class="syne" style="font-weight:800;font-size:1.1rem;letter-spacing:-0.02em;white-space:nowrap">Quiz<span style="color:var(--accent)">Forge</span></div>
+  <div style="height:28px;width:1px;background:var(--border)"></div>
+  <div style="font-size:0.8rem;color:var(--muted);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis" id="quizTitleHeader">Quiz</div>
+
+  <div style="flex:1;display:flex;align-items:center;gap:12px;padding:0 16px">
+    <div class="prog-bar"><div class="prog-fill" id="progressFill" style="width:0%"></div></div>
+    <span style="font-size:0.75rem;color:var(--muted);white-space:nowrap" id="progressText">1 / ?</span>
+  </div>
+
+  <!-- Timer (hidden if no timer) -->
+  <div id="timerWrap">
+    <div class="timer-ring" id="timerRing">
+      <svg viewBox="0 0 44 44" width="44" height="44">
+        <circle class="timer-track" cx="22" cy="22" r="18"/>
+        <circle class="timer-fill" id="timerArc" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-text" id="timerText">--:--</div>
+    </div>
+  </div>
+  <span class="no-timer-badge" id="noTimerBadge" style="display:none">No time limit</span>
+
+  <button onclick="confirmSubmit()" style="background:rgba(248,113,113,0.12);color:var(--danger);padding:8px 16px;border-radius:8px;border:1px solid rgba(248,113,113,0.3);font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem;cursor:pointer;transition:all 0.2s;flex-shrink:0" onmouseover="this.style.background='rgba(248,113,113,0.22)'" onmouseout="this.style.background='rgba(248,113,113,0.12)'">Submit</button>
+</header>
+
+<!-- Quiz Body -->
+<div class="quiz-body">
+  <div>
+    <div class="q-card fade-up" id="questionCard">
+      <div class="q-meta">
+        <span id="qNum">Q1</span>
+        <span id="diffBadge" class="diff-badge diff-medium">Medium</span>
+      </div>
+      <div class="q-text" id="qText">Loading...</div>
+      <div class="options" id="optsCont"></div>
+      <div class="nav-btns">
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-ghost" onclick="prevQ()"><svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2"/></svg>Prev</button>
+          <button class="btn btn-skip" onclick="skipQ()">Skip</button>
+        </div>
+        <button class="btn btn-next" onclick="nextQ()">Next <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-width="2"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div>
+    <div class="sidebar-card">
+      <div style="font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:10px">Progress</div>
+      <div style="display:flex;gap:16px">
+        <div style="text-align:center"><div class="syne" style="font-weight:800;font-size:1.3rem;color:var(--success)" id="statAnswered">0</div><div style="font-size:0.68rem;color:var(--muted)">Answered</div></div>
+        <div style="text-align:center"><div class="syne" style="font-weight:800;font-size:1.3rem;color:#facc15" id="statSkipped">0</div><div style="font-size:0.68rem;color:var(--muted)">Skipped</div></div>
+        <div style="text-align:center"><div class="syne" style="font-weight:800;font-size:1.3rem;color:var(--muted)" id="statRemaining">?</div><div style="font-size:0.68rem;color:var(--muted)">Remaining</div></div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div style="font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px">Question Map</div>
+      <div class="q-grid" id="qGrid"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+        <div style="display:flex;align-items:center;gap:4px;font-size:0.67rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:rgba(124,106,247,0.2);border:1px solid var(--accent)"></div>Answered</div>
+        <div style="display:flex;align-items:center;gap:4px;font-size:0.67rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:rgba(250,204,21,0.1);border:1px solid #facc15"></div>Skipped</div>
+        <div style="display:flex;align-items:center;gap:4px;font-size:0.67rem;color:var(--muted)"><div style="width:9px;height:9px;border-radius:2px;background:var(--surface2);border:1px solid var(--border)"></div>Untouched</div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div style="font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px">Marking Scheme</div>
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:7px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Correct</span><span style="color:var(--success);font-weight:700" id="markCorrectLabel">+4</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:7px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Wrong</span><span id="markWrongLabel" style="font-weight:700;color:var(--muted)">0</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:7px 0"><span style="color:var(--muted)">Skipped</span><span style="color:var(--muted);font-weight:700">0</span></div>
+    </div>
+
+    <!-- Config summary -->
+    <div class="sidebar-card">
+      <div style="font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px">Quiz Settings</div>
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:5px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Questions</span><span style="font-weight:700" id="cfgQ">?</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:5px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Difficulty</span><span style="font-weight:700" id="cfgDiff">?</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:5px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Options/Q</span><span style="font-weight:700" id="cfgOpts">?</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:5px 0"><span style="color:var(--muted)">Mode</span><span style="font-weight:700" id="cfgMode">?</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Score Modal -->
+<div class="modal-overlay" id="scoreModal" style="display:none">
+  <div class="modal pop">
+    <div style="width:72px;height:72px;border-radius:50%;background:rgba(124,106,247,0.15);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:2rem">🏆</div>
+    <h2 class="syne" style="font-size:1.5rem;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px">Quiz Complete!</h2>
+    <p style="color:var(--muted);font-size:0.875rem;margin-bottom:24px">Here's how you performed</p>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:20px">
+      <div class="syne" style="font-size:3rem;font-weight:800;letter-spacing:-0.04em" id="finalScore">—</div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-top:4px" id="finalDetail">—</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:24px">
+      <div style="background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3);border-radius:8px;padding:12px;text-align:center">
+        <div class="syne" style="font-weight:800;font-size:1.3rem;color:var(--success)" id="mCorrect">0</div><div style="font-size:0.68rem;color:var(--muted)">Correct</div>
+      </div>
+      <div style="background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:8px;padding:12px;text-align:center">
+        <div class="syne" style="font-weight:800;font-size:1.3rem;color:var(--danger)" id="mWrong">0</div><div style="font-size:0.68rem;color:var(--muted)">Wrong</div>
+      </div>
+      <div style="background:rgba(107,107,133,0.1);border:1px solid rgba(107,107,133,0.3);border-radius:8px;padding:12px;text-align:center">
+        <div class="syne" style="font-weight:800;font-size:1.3rem;color:var(--muted)" id="mSkipped">0</div><div style="font-size:0.68rem;color:var(--muted)">Skipped</div>
+      </div>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:20px;text-align:left">
+      <div style="font-size:0.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px">Score Breakdown</div>
+      <div style="font-size:0.8rem" id="scoreBreakdown">—</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <a href="setup.html" style="flex:1;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem;text-align:center;text-decoration:none;color:var(--text);display:block" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">New Quiz</a>
+      <a href="dashboard.html" style="flex:1;padding:12px;background:var(--accent);color:white;border:none;border-radius:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem;text-align:center;text-decoration:none;display:block">Dashboard</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  LOAD CONFIG & QUESTIONS FROM sessionStorage
+// ═══════════════════════════════════════════════
+const rawCfg = sessionStorage.getItem('quizConfig');
+const rawQs  = sessionStorage.getItem('quizQuestions');
+
+const CFG = rawCfg ? JSON.parse(rawCfg) : {
+  title:'Demo Quiz', num_questions:10, num_options:4, difficulty:'medium',
+  timer_enabled:true, timer_minutes:15, mode:'Standard',
+  marking:{correct:4,wrong:1,negative:false}
+};
+const QUESTIONS = rawQs ? JSON.parse(rawQs) : makeFallback(CFG);
+
+// Guard: trim questions to configured count (backend may return different amount)
+const QS     = QUESTIONS.slice(0, CFG.num_questions);
+const TOTAL  = QS.length;
+const MARKS  = CFG.marking || {correct:4,wrong:1,negative:false};
+
+// ── Populate config sidebar ──
+document.getElementById('quizTitleHeader').textContent = CFG.title || 'Quiz';
+document.getElementById('cfgQ').textContent            = TOTAL;
+document.getElementById('cfgDiff').textContent         = (CFG.difficulty||'medium').charAt(0).toUpperCase()+(CFG.difficulty||'medium').slice(1);
+document.getElementById('cfgOpts').textContent         = CFG.num_options||4;
+document.getElementById('cfgMode').textContent         = CFG.mode||'Standard';
+document.getElementById('markCorrectLabel').textContent= '+'+MARKS.correct;
+document.getElementById('markWrongLabel').textContent  = MARKS.negative ? '–'+MARKS.wrong : '0 (off)';
+document.getElementById('markWrongLabel').style.color  = MARKS.negative ? 'var(--danger)' : 'var(--muted)';
+
+// ── Difficulty badge ──
+const diffMap = {easy:'diff-easy',medium:'diff-medium',hard:'diff-hard',mixed:'diff-mixed'};
+const diffBadge = document.getElementById('diffBadge');
+diffBadge.className = 'diff-badge '+(diffMap[CFG.difficulty]||'diff-medium');
+diffBadge.textContent = (CFG.difficulty||'medium').charAt(0).toUpperCase()+(CFG.difficulty||'medium').slice(1);
+
+// ─────────────────────────────────────────────
+//  QUIZ STATE
+// ─────────────────────────────────────────────
+let currentQ  = 0;
+const answers = new Array(TOTAL).fill(null); // null=untouched, -1=skipped, 0..n=selected
+const startTime = Date.now();
+
+// ─────────────────────────────────────────────
+//  BUILD Q-GRID
+// ─────────────────────────────────────────────
+const grid = document.getElementById('qGrid');
+for(let i=0;i<TOTAL;i++){
+  const d = document.createElement('div');
+  d.className = 'q-dot'+(i===0?' current':'');
+  d.id = 'dot-'+i;
+  d.textContent = i+1;
+  d.onclick = ()=>jumpTo(i);
+  grid.appendChild(d);
+}
+document.getElementById('statRemaining').textContent = TOTAL;
+
+// ─────────────────────────────────────────────
+//  RENDER QUESTION
+// ─────────────────────────────────────────────
+const LETTERS = ['A','B','C','D','E'];
+
+function renderQ() {
+  const q = QS[currentQ];
+  document.getElementById('qNum').textContent = 'Q'+(currentQ+1)+' of '+TOTAL;
+  document.getElementById('qText').textContent = q.question || q.text || 'No question text.';
+
+  // Progress
+  document.getElementById('progressFill').style.width = ((currentQ+1)/TOTAL*100)+'%';
+  document.getElementById('progressText').textContent = (currentQ+1)+' / '+TOTAL;
+
+  // Options — only show num_options many (handles both 3/4/5)
+  const opts = (q.options||[]).slice(0, CFG.num_options||4);
+  const cont = document.getElementById('optsCont');
+  cont.innerHTML = '';
+  opts.forEach((opt,i)=>{
+    const div = document.createElement('div');
+    let cls = 'option';
+    if(answers[currentQ]===i) cls+=' selected';
+    // In Practice mode: show correct/wrong immediately
+    if(CFG.mode==='Practice' && answers[currentQ]!==null && answers[currentQ]!==-1) {
+      if(i===q.correct_index) cls+=' correct';
+      else if(i===answers[currentQ] && answers[currentQ]!==q.correct_index) cls+=' wrong';
+    }
+    div.className = cls;
+    div.innerHTML = `<div class="opt-letter">${LETTERS[i]}</div><div class="opt-text">${opt}</div>`;
+    div.onclick = ()=>selectAns(i);
+    if(CFG.mode==='Practice' && answers[currentQ]!==null && answers[currentQ]!==-1) div.classList.add('locked');
+    cont.appendChild(div);
+  });
+
+  // Update grid dots
+  for(let i=0;i<TOTAL;i++){
+    const dot = document.getElementById('dot-'+i);
+    dot.classList.remove('current','answered','skipped');
+    if(i===currentQ) dot.classList.add('current');
+    else if(answers[i]===-1) dot.classList.add('skipped');
+    else if(answers[i]!==null) dot.classList.add('answered');
+  }
+  updateStats();
+}
+
+function selectAns(idx) {
+  // In Practice/Exam mode, once answered, lock it
+  if(CFG.mode!=='Standard' && answers[currentQ]!==null && answers[currentQ]!==-1) return;
+  answers[currentQ] = idx;
+  renderQ();
+}
+
+function prevQ() { if(currentQ>0){currentQ--;renderQ();} }
+function nextQ() { if(currentQ<TOTAL-1){currentQ++;renderQ();} }
+function jumpTo(n){ currentQ=n; renderQ(); }
+function skipQ() {
+  // Exam Simulation: no going back, treat skip as null (don't mark -1 to force forward)
+  if(CFG.mode==='Exam') { if(currentQ<TOTAL-1){currentQ++;renderQ();} return; }
+  answers[currentQ]=-1;
+  if(currentQ<TOTAL-1){currentQ++;renderQ();}
+}
+
+function updateStats() {
+  const answered = answers.filter(a=>a!==null&&a!==-1).length;
+  const skipped  = answers.filter(a=>a===-1).length;
+  document.getElementById('statAnswered').textContent  = answered;
+  document.getElementById('statSkipped').textContent   = skipped;
+  document.getElementById('statRemaining').textContent = TOTAL-answered-skipped;
+}
+
+// ─────────────────────────────────────────────
+//  TIMER
+// ─────────────────────────────────────────────
+const timerEnabled = CFG.timer_enabled !== false;
+const TOTAL_SECS   = (CFG.timer_minutes||15) * 60;
+let timeLeft       = TOTAL_SECS;
+const arc          = document.getElementById('timerArc');
+const CIRC         = 113.1;
+let timerInterval  = null;
+
+if(!timerEnabled) {
+  document.getElementById('timerWrap').style.display  = 'none';
+  document.getElementById('noTimerBadge').style.display = '';
+} else {
+  function tickTimer() {
+    timeLeft--;
+    const m = Math.floor(timeLeft/60).toString().padStart(2,'0');
+    const s = (timeLeft%60).toString().padStart(2,'0');
+    document.getElementById('timerText').textContent = m+':'+s;
+
+    const pct = timeLeft/TOTAL_SECS;
+    arc.style.strokeDashoffset = CIRC*(1-pct);
+    arc.style.stroke = pct<0.2 ? 'var(--danger)' : pct<0.45 ? '#facc15' : 'var(--accent)';
+
+    if(timeLeft<=0){ clearInterval(timerInterval); submitQuiz(); }
+  }
+
+  // Init display
+  const mm = Math.floor(TOTAL_SECS/60).toString().padStart(2,'0');
+  const ss = (TOTAL_SECS%60).toString().padStart(2,'0');
+  document.getElementById('timerText').textContent = mm+':'+ss;
+
+  timerInterval = setInterval(tickTimer, 1000);
+}
+
+// ─────────────────────────────────────────────
+//  SUBMIT
+// ─────────────────────────────────────────────
+function confirmSubmit() {
+  const answered = answers.filter(a=>a!==null&&a!==-1).length;
+  if(answered < TOTAL) {
+    if(!confirm(`You've answered ${answered}/${TOTAL} questions. Submit now?`)) return;
+  }
+  submitQuiz();
+}
+
+function submitQuiz() {
+  if(timerInterval) clearInterval(timerInterval);
+
+  let correct=0, wrong=0, skipped=0, rawScore=0;
+  QS.forEach((q,i)=>{
+    const ans = answers[i];
+    if(ans===null||ans===-1) { skipped++; }
+    else if(parseInt(ans)===q.correct_index) { correct++; rawScore+=MARKS.correct; }
+    else { wrong++; if(MARKS.negative) rawScore-=MARKS.wrong; }
+  });
+
+  const maxScore  = TOTAL * MARKS.correct;
+  const pctScore  = maxScore>0 ? Math.max(0,Math.round((rawScore/maxScore)*100)) : 0;
+  const timeTaken = Math.floor((Date.now()-startTime)/1000);
+
+  // Persist attempt for dashboard
+  const history = JSON.parse(localStorage.getItem('quizHistory')||'[]');
+  history.unshift({ title:CFG.title, score:pctScore, correct, wrong, skipped, total:TOTAL, date:new Date().toISOString(), difficulty:CFG.difficulty });
+  localStorage.setItem('quizHistory', JSON.stringify(history.slice(0,50)));
+
+  // Also send to backend if available
+  const quizId = sessionStorage.getItem('quizId');
+  if(quizId) {
+    const ansMap = {};
+    answers.forEach((a,i)=>{ ansMap[i]=a; });
+    fetch('http://localhost:5000/api/attempt',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({quiz_id:quizId,answers:ansMap,time_taken:timeTaken})
+    }).catch(()=>{});
+  }
+
+  // Show modal
+  document.getElementById('finalScore').textContent   = pctScore+'%';
+  document.getElementById('finalDetail').textContent  = `Raw score: ${rawScore} / ${maxScore}`;
+  document.getElementById('mCorrect').textContent     = correct;
+  document.getElementById('mWrong').textContent       = wrong;
+  document.getElementById('mSkipped').textContent     = skipped;
+  document.getElementById('scoreBreakdown').innerHTML =
+    `<span style="color:var(--success)">+${correct}×${MARKS.correct} = ${correct*MARKS.correct}</span> correct`+
+    (MARKS.negative ? `, <span style="color:var(--danger)">–${wrong}×${MARKS.wrong} = ${wrong*MARKS.wrong}</span> deducted` : '')+
+    `, <span style="color:var(--muted)">${skipped} skipped</span>`;
+
+  document.getElementById('scoreModal').style.display='flex';
+}
+
+// ─────────────────────────────────────────────
+//  FALLBACK QUESTIONS (if sessionStorage empty)
+// ─────────────────────────────────────────────
+function makeFallback(cfg) {
+  const n    = cfg.num_questions||10;
+  const opts = cfg.num_options||4;
+  const qs   = [];
+  for(let i=0;i<n;i++){
+    const corrIdx = i%opts;
+    const options = [];
+    for(let o=0;o<opts;o++) options.push(o===corrIdx?`Correct answer for Q${i+1}`:`Distractor option ${o+1}`);
+    qs.push({question:`Sample question ${i+1} (go to setup to generate real questions)`,options,correct_index:corrIdx,explanation:'Demo'});
+  }
+  return qs;
+}
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+renderQ();
+</script>
+</body>
+</html>

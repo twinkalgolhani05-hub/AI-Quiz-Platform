@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizForge — New Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root { --bg:#0a0a0f; --surface:#111118; --surface2:#1a1a25; --border:#2a2a3a; --accent:#7c6af7; --accent2:#f7a26a; --text:#e8e8f0; --muted:#6b6b85; --success:#4ade80; --danger:#f87171; }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+    h1,h2,h3,.syne{font-family:'Syne',sans-serif}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(124,106,247,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,106,247,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+    .sidebar{position:fixed;left:0;top:0;bottom:0;width:220px;background:var(--surface);border-right:1px solid var(--border);z-index:10;display:flex;flex-direction:column;padding:24px 0}
+    .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;padding:0 24px 28px;letter-spacing:-0.02em}
+    .logo span{color:var(--accent)}
+    .nav-item{display:flex;align-items:center;gap:12px;padding:11px 24px;cursor:pointer;color:var(--muted);font-size:0.875rem;font-weight:500;transition:all 0.2s;text-decoration:none;border-left:2px solid transparent}
+    .nav-item:hover{color:var(--text);background:var(--surface2)}
+    .nav-item.active{color:var(--accent);background:rgba(124,106,247,0.08);border-left-color:var(--accent)}
+    .nav-item .icon{width:18px;height:18px;flex-shrink:0}
+    .main{margin-left:220px;padding:32px 36px;position:relative;z-index:1}
+    .stepper{display:flex;align-items:center;margin-bottom:36px}
+    .step{display:flex;align-items:center;gap:10px}
+    .step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:0.75rem;border:2px solid var(--border);color:var(--muted);transition:all 0.3s;flex-shrink:0}
+    .step.active .step-num{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 0 16px rgba(124,106,247,0.5)}
+    .step.done .step-num{background:rgba(74,222,128,0.2);border-color:var(--success);color:var(--success)}
+    .step-label{font-size:0.78rem;font-weight:600;color:var(--muted);white-space:nowrap}
+    .step.active .step-label{color:var(--text)}
+    .step-line{height:1px;flex:1;background:var(--border);margin:0 12px;min-width:30px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px}
+    .section-title{font-family:'Syne',sans-serif;font-size:0.8rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+    .form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.875rem;outline:none;transition:border-color 0.2s}
+    .form-input:focus{border-color:var(--accent)}
+    .form-input::placeholder{color:var(--muted)}
+    select.form-input option{background:var(--surface2)}
+    .chip-group{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:8px 18px;border-radius:30px;border:1.5px solid var(--border);font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;color:var(--muted);background:var(--surface2);user-select:none}
+    .chip:hover{border-color:var(--accent);color:var(--text)}
+    .chip.selected{background:rgba(124,106,247,0.15);border-color:var(--accent);color:var(--accent)}
+    .diff-group{display:flex;gap:10px}
+    .diff-pill{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);text-align:center;cursor:pointer;transition:all 0.2s;background:var(--surface2)}
+    .diff-pill .diff-icon{font-size:1.2rem}
+    .diff-pill .diff-label{font-size:0.72rem;font-weight:700;color:var(--muted);margin-top:5px;letter-spacing:0.05em;text-transform:uppercase}
+    .diff-pill:hover{border-color:var(--accent)}
+    .diff-pill.sel-easy{background:rgba(74,222,128,0.1);border-color:var(--success)} .diff-pill.sel-easy .diff-label{color:var(--success)}
+    .diff-pill.sel-medium{background:rgba(250,204,21,0.1);border-color:#facc15} .diff-pill.sel-medium .diff-label{color:#facc15}
+    .diff-pill.sel-hard{background:rgba(248,113,113,0.1);border-color:var(--danger)} .diff-pill.sel-hard .diff-label{color:var(--danger)}
+    .diff-pill.sel-mixed{background:rgba(124,106,247,0.1);border-color:var(--accent)} .diff-pill.sel-mixed .diff-label{color:var(--accent)}
+    input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:var(--surface2);border-radius:2px;outline:none}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid var(--surface);box-shadow:0 0 10px rgba(124,106,247,0.5)}
+    .toggle{position:relative;width:44px;height:24px}
+    .toggle input{opacity:0;width:0;height:0}
+    .toggle-slider{position:absolute;inset:0;border-radius:12px;background:var(--surface2);border:1px solid var(--border);cursor:pointer;transition:background 0.3s}
+    .toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:4px;bottom:3px;border-radius:50%;background:var(--muted);transition:all 0.3s}
+    .toggle input:checked+.toggle-slider{background:var(--accent);border-color:var(--accent)}
+    .toggle input:checked+.toggle-slider::before{transform:translateX(20px);background:white}
+    .upload-zone{border:2px dashed var(--border);border-radius:12px;padding:40px 24px;text-align:center;cursor:pointer;transition:all 0.3s;position:relative;background:var(--surface2)}
+    .upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent);background:rgba(124,106,247,0.06)}
+    .upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+    .btn-primary{background:var(--accent);color:white;padding:12px 28px;border-radius:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;border:none;cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:8px}
+    .btn-primary:hover{opacity:0.85;transform:translateY(-1px)}
+    .btn-secondary{background:var(--surface2);color:var(--text);padding:12px 28px;border-radius:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;border:1px solid var(--border);cursor:pointer;transition:all 0.2s}
+    .btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+    .marking-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .marking-input-group label{display:block;font-size:0.75rem;color:var(--muted);font-weight:600;margin-bottom:6px}
+    .preview-stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+    .preview-stat:last-child{border-bottom:none}
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f0f1a;border:1px solid var(--danger);color:var(--danger);padding:12px 22px;border-radius:8px;font-size:0.82rem;font-weight:600;z-index:999;display:none;white-space:nowrap}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    .fade-up{animation:fadeUp 0.5s ease forwards}
+    .d1{animation-delay:0.1s;opacity:0}.d2{animation-delay:0.2s;opacity:0}
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+  </style>
+</head>
+<body>
+<div class="toast" id="errorToast"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="logo">Quiz<span>Forge</span></div>
+  <a href="dashboard.html" class="nav-item"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="1.8"/></svg>Dashboard</a>
+  <a href="setup.html" class="nav-item active"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z" stroke-width="1.8"/></svg>New Quiz</a>
+  <a href="#" class="nav-item"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" stroke-width="1.8"/></svg>My Quizzes</a>
+  <div style="flex:1"></div>
+  <div style="padding:16px 24px;border-top:1px solid var(--border)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem">TG</div>
+      <div><div style="font-size:0.8rem;font-weight:600">Twinkal Golhani</div><div style="font-size:0.7rem;color:var(--muted)">Free Plan</div></div>
+    </div>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="fade-up" style="margin-bottom:28px">
+    <h1 style="font-size:1.7rem;font-weight:800;letter-spacing:-0.03em">Create New Quiz</h1>
+    <p style="color:var(--muted);font-size:0.875rem;margin-top:4px">Configure your AI-powered quiz in 3 simple steps</p>
+  </div>
+
+  <!-- Stepper -->
+  <div class="stepper fade-up d1">
+    <div class="step active" id="step1"><div class="step-num">1</div><span class="step-label">Upload Source</span></div>
+    <div class="step-line"></div>
+    <div class="step" id="step2"><div class="step-num">2</div><span class="step-label">Configure Quiz</span></div>
+    <div class="step-line"></div>
+    <div class="step" id="step3"><div class="step-num">3</div><span class="step-label">Review & Generate</span></div>
+  </div>
+
+  <!-- ── STEP 1 ── -->
+  <div id="panel1">
+    <div class="fade-up d2" style="display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start">
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <p class="section-title">Source Document</p>
+          <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+            <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg" onchange="handleFiles(this.files)"/>
+            <div id="uploadContent">
+              <svg width="48" height="48" fill="none" stroke="var(--muted)" viewBox="0 0 24 24" style="margin:0 auto 16px"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-width="1.5"/></svg>
+              <p style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px">Drop file here or click to browse</p>
+              <p style="color:var(--muted);font-size:0.8rem">Supports PDF, PNG, JPG — up to 20MB</p>
+            </div>
+          </div>
+          <div id="fileList" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+        <div class="card">
+          <p class="section-title">Or Paste Text / Topic</p>
+          <textarea id="pastedText" class="form-input" rows="5" placeholder="Paste study material, or just type a topic like 'Newton's Laws of Motion'..."></textarea>
+          <p style="font-size:0.72rem;color:var(--muted);margin-top:8px">Works without a file — just describe the topic.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <p class="section-title">AI Engine</p>
+          <select id="aiEngine" class="form-input" style="margin-bottom:12px">
+            <option value="gemini">Google Gemini 1.5 Pro</option>
+            <option value="openai">OpenAI GPT-4o</option>
+          </select>
+          <div style="background:rgba(124,106,247,0.08);border:1px solid rgba(124,106,247,0.2);border-radius:8px;padding:12px">
+            <div style="font-size:0.75rem;color:var(--accent);font-weight:600;margin-bottom:4px">✦ Gemini 1.5 Pro recommended</div>
+            <div style="font-size:0.72rem;color:var(--muted)">Best for PDFs and images.</div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <p class="section-title">Question Language</p>
+          <select id="quizLanguage" class="form-input">
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Bengali">Bengali</option>
+            <option value="Tamil">Tamil</option>
+          </select>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <p class="section-title">Quiz Title</p>
+          <input id="quizTitle" class="form-input" type="text" placeholder="e.g. Physics Chapter 3 Test"/>
+        </div>
+        <div class="card">
+          <p class="section-title">Focus Topic (Optional)</p>
+          <input id="focusTopic" class="form-input" type="text" placeholder="e.g. Newton's Laws, Organic Chemistry..."/>
+          <p style="font-size:0.72rem;color:var(--muted);margin-top:8px">Narrow the AI's focus within your document.</p>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:20px">
+      <button class="btn-primary" onclick="validateStep1()">Continue to Configuration <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-width="2"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ── STEP 2 ── -->
+  <div id="panel2" style="display:none">
+    <div class="fade-up" style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:16px">
+
+        <!-- Q Count -->
+        <div class="card">
+          <p class="section-title">Number of Questions</p>
+          <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:14px">
+            <span class="syne" style="font-size:2.4rem;font-weight:800;line-height:1" id="qCountDisplay">10</span>
+            <span style="color:var(--muted);font-size:0.9rem">questions</span>
+          </div>
+          <input type="range" min="5" max="50" step="5" value="10" id="qCountSlider" oninput="onQCount(this.value)"/>
+          <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--muted);margin-top:6px"><span>5</span><span>10</span><span>25</span><span>50</span></div>
+        </div>
+
+        <!-- Options -->
+        <div class="card">
+          <p class="section-title">Options per Question (MCQ)</p>
+          <div class="chip-group" id="mcqChips">
+            <div class="chip" onclick="pickChip(this,'mcq',3)">3 Options</div>
+            <div class="chip selected" onclick="pickChip(this,'mcq',4)">4 Options</div>
+            <div class="chip" onclick="pickChip(this,'mcq',5)">5 Options</div>
+          </div>
+        </div>
+
+        <!-- Difficulty -->
+        <div class="card">
+          <p class="section-title">Difficulty Level</p>
+          <div class="diff-group">
+            <div class="diff-pill" id="dp-easy" onclick="pickDiff('easy')"><div class="diff-icon">🟢</div><div class="diff-label">Easy</div></div>
+            <div class="diff-pill sel-medium" id="dp-medium" onclick="pickDiff('medium')"><div class="diff-icon">🟡</div><div class="diff-label">Medium</div></div>
+            <div class="diff-pill" id="dp-hard" onclick="pickDiff('hard')"><div class="diff-icon">🔴</div><div class="diff-label">Hard</div></div>
+            <div class="diff-pill" id="dp-mixed" onclick="pickDiff('mixed')"><div class="diff-icon">🎯</div><div class="diff-label">Mixed</div></div>
+          </div>
+        </div>
+
+        <!-- Timer -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <div><p class="section-title" style="margin-bottom:0">Quiz Timer</p><p style="font-size:0.75rem;color:var(--muted);margin-top:3px">Countdown for the entire quiz</p></div>
+            <label class="toggle"><input type="checkbox" id="timerToggle" onchange="onTimerToggle()" checked/><span class="toggle-slider"></span></label>
+          </div>
+          <div id="timerSection">
+            <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:14px">
+              <span class="syne" style="font-size:2.4rem;font-weight:800;line-height:1" id="timerDisplay">15</span>
+              <span style="color:var(--muted);font-size:0.9rem">minutes</span>
+            </div>
+            <input type="range" min="5" max="180" step="5" value="15" id="timerSlider" oninput="onTimerChange(this.value)"/>
+            <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--muted);margin-top:6px"><span>5m</span><span>30m</span><span>1hr</span><span>3hr</span></div>
+          </div>
+        </div>
+
+        <!-- Marking -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <p class="section-title" style="margin-bottom:0">Marking Scheme</p>
+            <label class="toggle"><input type="checkbox" id="negToggle" onchange="onNegToggle()"/><span class="toggle-slider"></span></label>
+          </div>
+          <div class="marking-grid">
+            <div class="marking-input-group">
+              <label>✅ Correct Answer</label>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span style="color:var(--success);font-weight:700;font-size:1.1rem">+</span>
+                <input id="correctMark" class="form-input" type="number" value="4" step="0.5" min="0.5" oninput="syncPreview()" style="text-align:center"/>
+              </div>
+            </div>
+            <div class="marking-input-group" id="negGroup" style="opacity:0.35;pointer-events:none">
+              <label>❌ Wrong Answer</label>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span style="color:var(--danger);font-weight:700;font-size:1.1rem">–</span>
+                <input id="wrongMark" class="form-input" type="number" value="1" step="0.25" min="0" oninput="syncPreview()" style="text-align:center"/>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px;font-size:0.72rem;color:var(--muted)" id="negNote">Negative marking is <strong>OFF</strong>.</div>
+        </div>
+
+        <!-- Mode -->
+        <div class="card">
+          <p class="section-title">Quiz Mode</p>
+          <div class="chip-group" id="modeChips">
+            <div class="chip selected" onclick="pickChip(this,'mode','Standard')">Standard</div>
+            <div class="chip" onclick="pickChip(this,'mode','Practice')">Practice Mode</div>
+            <div class="chip" onclick="pickChip(this,'mode','Exam')">Exam Simulation</div>
+          </div>
+          <p style="font-size:0.72rem;color:var(--muted);margin-top:10px" id="modeNote"><strong style="color:var(--text)">Standard:</strong> Results shown at the end.</p>
+        </div>
+      </div>
+
+      <!-- Preview -->
+      <div class="card" style="position:sticky;top:24px">
+        <p class="section-title">Live Preview</p>
+        <div>
+          <div class="preview-stat"><span style="font-size:0.8rem;color:var(--muted)">Questions</span><span class="syne" style="font-weight:800" id="pv-q">10</span></div>
+          <div class="preview-stat"><span style="font-size:0.8rem;color:var(--muted)">Options per Q</span><span class="syne" style="font-weight:800" id="pv-opt">4</span></div>
+          <div class="preview-stat"><span style="font-size:0.8rem;color:var(--muted)">Difficulty</span><span class="syne" style="font-weight:800" id="pv-diff">Medium</span></div>
+          <div class="preview-stat"><span style="font-size:0.8rem;color:var(--muted)">Time Limit</span><span class="syne" style="font-weight:800" id="pv-time">15 min</span></div>
+          <div class="preview-stat"><span style="font-size:0.8rem;color:var(--muted)">Marks / Correct</span><span class="syne" style="font-weight:800;color:var(--success)" id="pv-cm">+4</span></div>
+          <div class="preview-stat"><span style="font-size:0.8rem;color:var(--muted)">Max Score</span><span class="syne" style="font-weight:800;color:var(--success)" id="pv-max">40</span></div>
+          <div class="preview-stat"><span style="font-size:0.8rem;color:var(--muted)">Neg. Marking</span><span class="syne" style="font-weight:800" id="pv-neg">OFF</span></div>
+          <div class="preview-stat"><span style="font-size:0.8rem;color:var(--muted)">Mode</span><span class="syne" style="font-weight:800" id="pv-mode">Standard</span></div>
+        </div>
+        <div style="margin-top:18px;background:rgba(124,106,247,0.08);border:1px solid rgba(124,106,247,0.2);border-radius:8px;padding:12px">
+          <div style="font-size:0.72rem;color:var(--accent);font-weight:600;margin-bottom:4px">✦ Est. Duration</div>
+          <div class="syne" style="font-size:1.5rem;font-weight:800" id="pv-est">15 min</div>
+          <div style="font-size:0.7rem;color:var(--muted);margin-top:2px" id="pv-note">10 questions </div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:20px">
+      <button class="btn-secondary" onclick="goToStep(1)">← Back</button>
+      <button class="btn-primary" onclick="goToStep(3)">Review & Generate <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-width="2"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ── STEP 3 ── -->
+  <div id="panel3" style="display:none">
+    <div class="fade-up" style="max-width:680px;margin:0 auto">
+      <div class="card" style="padding:40px 36px">
+        <div style="text-align:center;margin-bottom:32px">
+          <div style="width:64px;height:64px;border-radius:16px;background:rgba(124,106,247,0.15);border:1px solid rgba(124,106,247,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 18px">
+            <svg width="30" height="30" fill="none" stroke="var(--accent)" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" stroke-width="1.8"/></svg>
+          </div>
+          <h2 style="font-size:1.4rem;font-weight:800;letter-spacing:-0.02em;margin-bottom:8px">Review Configuration</h2>
+          <p style="color:var(--muted);font-size:0.85rem">Confirm everything looks right before generating.</p>
+        </div>
+
+        <!-- Dynamically filled -->
+        <div id="reviewTable" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:28px"></div>
+
+        <div id="genSection">
+          <button class="btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:0.95rem" onclick="startGeneration()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 2l3 6.27L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" stroke-width="2"/></svg>
+            Generate Quiz with AI
+          </button>
+        </div>
+
+        <div id="loadSection" style="display:none">
+          <div style="margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:8px">
+              <span id="loadLabel">Preparing...</span>
+              <span id="loadPct" style="color:var(--accent);font-weight:700">0%</span>
+            </div>
+            <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+              <div id="loadBar" style="height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width 0.6s ease"></div>
+            </div>
+          </div>
+          <p style="font-size:0.75rem;color:var(--muted);text-align:center">Generating your questions — this takes 10–30 seconds.</p>
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn-secondary" onclick="goToStep(2)" id="backBtn">← Back to Configure</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ═══════════════════════════════════
+// STATE — single source of truth
+// ═══════════════════════════════════
+const S = {
+  file: null, pastedText: '', engine: 'gemini', language: 'English',
+  title: '', focusTopic: '',
+  numQ: 10, numOpts: 4, difficulty: 'medium',
+  timerOn: true, timerMin: 15,
+  negOn: false, correctMark: 4, wrongMark: 1,
+  mode: 'Standard'
+};
+
+// ═══════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════
+function goToStep(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('panel'+i).style.display = i===n?'':'none';
+    const el = document.getElementById('step'+i);
+    el.classList.remove('active','done');
+    if(i < n) el.classList.add('done');
+    if(i === n) el.classList.add('active');
+  });
+  if(n===3) buildReview();
+}
+
+// ═══════════════════════════════════
+// STEP 1
+// ═══════════════════════════════════
+function validateStep1() {
+  const text = document.getElementById('pastedText').value.trim();
+  const file = document.getElementById('fileInput').files[0];
+  if(!file && !text) { toast('Please upload a file OR paste a topic / text.'); return; }
+  S.file       = file || null;
+  S.pastedText = text;
+  S.engine     = document.getElementById('aiEngine').value;
+  S.language   = document.getElementById('quizLanguage').value;
+  S.title      = document.getElementById('quizTitle').value.trim() || 'My Quiz';
+  S.focusTopic = document.getElementById('focusTopic').value.trim();
+  goToStep(2);
+}
+
+function handleFiles(files) {
+  const f = files[0]; if(!f) return;
+  const ext = f.name.split('.').pop().toUpperCase();
+  const sz  = (f.size/1024/1024).toFixed(2);
+  document.getElementById('fileList').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px">
+      <div style="width:36px;height:36px;background:rgba(124,106,247,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:0.65rem;font-weight:800;color:var(--accent)">${ext}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:0.83rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.name}</div><div style="font-size:0.72rem;color:var(--muted)">${sz} MB</div></div>
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--success);flex-shrink:0"></div>
+    </div>`;
+  document.getElementById('uploadContent').style.display='none';
+}
+
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over')});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag-over');const dt=e.dataTransfer.files;document.getElementById('fileInput').files=dt;handleFiles(dt)});
+
+// ═══════════════════════════════════
+// STEP 2 — all controls write to S
+// ═══════════════════════════════════
+function onQCount(v) { S.numQ=parseInt(v); document.getElementById('qCountDisplay').textContent=v; syncPreview(); }
+function onTimerChange(v) { S.timerMin=parseInt(v); document.getElementById('timerDisplay').textContent=v; syncPreview(); }
+function onTimerToggle() {
+  S.timerOn=document.getElementById('timerToggle').checked;
+  const sec=document.getElementById('timerSection');
+  sec.style.opacity=S.timerOn?1:0.35; sec.style.pointerEvents=S.timerOn?'auto':'none';
+  syncPreview();
+}
+function onNegToggle() {
+  S.negOn=document.getElementById('negToggle').checked;
+  const g=document.getElementById('negGroup');
+  g.style.opacity=S.negOn?1:0.35; g.style.pointerEvents=S.negOn?'auto':'none';
+  document.getElementById('negNote').innerHTML=S.negOn
+    ?'Negative marking is <strong style="color:var(--danger)">ON</strong>. Wrong answers deduct marks.'
+    :'Negative marking is <strong>OFF</strong>.';
+  syncPreview();
+}
+function pickChip(el, grp, val) {
+  el.closest('.chip-group').querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  if(grp==='mcq') { S.numOpts=val; }
+  if(grp==='mode') {
+    S.mode=val;
+    const notes={Standard:'<strong style="color:var(--text)">Standard:</strong> Results shown at the end.',Practice:'<strong style="color:var(--text)">Practice:</strong> Instant feedback after each question.',Exam:'<strong style="color:var(--text)">Exam Simulation:</strong> No hints, strict timer.'};
+    document.getElementById('modeNote').innerHTML=notes[val]||'';
+  }
+  syncPreview();
+}
+function pickDiff(lv) {
+  ['easy','medium','hard','mixed'].forEach(l=>{ document.getElementById('dp-'+l).className='diff-pill'+(l===lv?' sel-'+l:''); });
+  S.difficulty=lv;
+  syncPreview();
+}
+function syncPreview() {
+  S.correctMark = parseFloat(document.getElementById('correctMark').value)||4;
+  S.wrongMark   = parseFloat(document.getElementById('wrongMark').value)||1;
+  document.getElementById('pv-q').textContent    = S.numQ;
+  document.getElementById('pv-opt').textContent  = S.numOpts;
+  document.getElementById('pv-diff').textContent = S.difficulty.charAt(0).toUpperCase()+S.difficulty.slice(1);
+  document.getElementById('pv-time').textContent = S.timerOn ? S.timerMin+' min' : 'No limit';
+  document.getElementById('pv-cm').textContent   = '+'+S.correctMark;
+  document.getElementById('pv-max').textContent  = S.numQ * S.correctMark;
+  document.getElementById('pv-neg').textContent  = S.negOn?'ON':'OFF';
+  document.getElementById('pv-neg').style.color  = S.negOn?'var(--danger)':'var(--muted)';
+  document.getElementById('pv-mode').textContent = S.mode;
+  const est = S.timerOn ? S.timerMin : Math.ceil(S.numQ*1.2);
+  document.getElementById('pv-est').textContent  = est+' min';
+  document.getElementById('pv-note').textContent = S.numQ+' questions ';
+}
+
+// ═══════════════════════════════════
+// STEP 3 — build review table from S
+// ═══════════════════════════════════
+function buildReview() {
+  S.correctMark = parseFloat(document.getElementById('correctMark').value)||4;
+  S.wrongMark   = parseFloat(document.getElementById('wrongMark').value)||1;
+  const rows = [
+    ['Quiz Title',    S.title||'My Quiz'],
+    ['AI Engine',     S.engine==='gemini'?'Google Gemini 1.5 Pro':'OpenAI GPT-4o'],
+    ['Source',        S.file ? S.file.name : (S.pastedText?'Pasted text / topic':'—')],
+    ['Focus Topic',   S.focusTopic||'None'],
+    ['Language',      S.language],
+    ['No. of Questions', S.numQ],
+    ['Options per Q', S.numOpts],
+    ['Difficulty',    S.difficulty.charAt(0).toUpperCase()+S.difficulty.slice(1)],
+    ['Timer',         S.timerOn?S.timerMin+' minutes':'No limit'],
+    ['Correct Marks', '+'+S.correctMark+' per question'],
+    ['Wrong Marks',   S.negOn?'–'+S.wrongMark+' per question':'No penalty (negative OFF)'],
+    ['Max Score',     S.numQ*S.correctMark],
+    ['Quiz Mode',     S.mode],
+  ];
+  document.getElementById('reviewTable').innerHTML = rows.map((r,i)=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;${i<rows.length-1?'border-bottom:1px solid var(--border);':''}${i%2===0?'background:rgba(255,255,255,0.018);':''}">
+      <span style="font-size:0.78rem;color:var(--muted)">${r[0]}</span>
+      <span style="font-size:0.82rem;font-weight:700;font-family:'Syne',sans-serif;max-width:58%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r[1]}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════
+// GENERATE — save config + questions
+// ═══════════════════════════════════
+async function startGeneration() {
+  document.getElementById('genSection').style.display  = 'none';
+  document.getElementById('loadSection').style.display = '';
+  document.getElementById('backBtn').style.display     = 'none';
+
+  // Build full config object
+  const config = {
+    title:         S.title, engine: S.engine, language: S.language,
+    focus_topic:   S.focusTopic, num_questions: S.numQ, num_options: S.numOpts,
+    difficulty:    S.difficulty, timer_enabled: S.timerOn, timer_minutes: S.timerMin,
+    mode:          S.mode,
+    marking: { correct: S.correctMark, wrong: S.wrongMark, negative: S.negOn }
+  };
+
+  // Persist to sessionStorage — quiz.html reads this
+  sessionStorage.setItem('quizConfig', JSON.stringify(config));
+
+  const stageLabels = [
+    [15,'Uploading content...'], [35,'Extracting text...'], [55,'AI analyzing content...'],
+    [75,'Generating '+S.numQ+' questions...'], [90,'Applying '+S.difficulty+' difficulty filters...'], [100,'Done! Starting quiz...']
+  ];
+
+  let usedBackend = false;
+  try {
+    setLoad(stageLabels[0]);
+    const fd = new FormData();
+    if(S.file) fd.append('file', S.file);
+    fd.append('text', S.pastedText);
+    fd.append('engine', S.engine);
+    fd.append('config', JSON.stringify(config));
+
+    let si = 1;
+    const anim = setInterval(()=>{ if(si < stageLabels.length-1) setLoad(stageLabels[si++]); }, 2200);
+
+    const res = await fetch('http://localhost:5000/api/generate', {
+      method:'POST', body:fd, signal:AbortSignal.timeout(90000)
+    });
+    clearInterval(anim);
+
+    if(res.ok) {
+      const data = await res.json();
+      sessionStorage.setItem('quizQuestions', JSON.stringify(data.questions));
+      sessionStorage.setItem('quizId', data.quiz_id||'');
+      usedBackend = true;
+    }
+  } catch(e) { console.warn('Backend unavailable; using demo mode:', e.message); }
+
+  // Demo fallback — generates questions that respect all user settings
+  if(!usedBackend) {
+    setLoad([80,'Generating demo questions...']);
+    sessionStorage.setItem('quizQuestions', JSON.stringify(makeDemoQuestions(config)));
+    await wait(600);
+  }
+
+  setLoad([100,'Done! Starting quiz...']);
+  await wait(900);
+  window.location.href = 'quiz.html';
+}
+
+function setLoad([pct,label]) {
+  document.getElementById('loadBar').style.width   = pct+'%';
+  document.getElementById('loadPct').textContent   = pct+'%';
+  document.getElementById('loadLabel').textContent = label;
+}
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+
+// ═══════════════════════════════════
+// DEMO QUESTION GENERATOR
+// Respects: num_questions, num_options, difficulty, focus_topic / title
+// ═══════════════════════════════════
+function makeDemoQuestions(cfg) {
+  const topic = (cfg.focus_topic || cfg.title || 'General Knowledge').replace(/['"]/g,'');
+  const n     = cfg.num_questions;
+  const opts  = cfg.num_options;
+  const diff  = cfg.difficulty;
+
+  // Difficulty-specific question templates
+  const tpls = {
+    easy: [
+      q=>`What is the basic definition of "${q}"?`,
+      q=>`Which of the following best describes "${q}"?`,
+      q=>`"${q}" is primarily studied in which field?`,
+      q=>`Who first introduced the concept of "${q}"?`,
+      q=>`Which term is closely related to "${q}"?`,
+    ],
+    medium: [
+      q=>`In "${q}", which principle governs the relationship between cause and effect?`,
+      q=>`A key formula in "${q}" is best represented by which expression?`,
+      q=>`What is the most common real-world application of "${q}"?`,
+      q=>`What limitation does the standard model of "${q}" have?`,
+      q=>`Which method is most efficient for solving intermediate problems in "${q}"?`,
+      q=>`How does "${q}" fundamentally differ from its nearest related concept?`,
+    ],
+    hard: [
+      q=>`In advanced "${q}", under which boundary condition does the standard approach fail?`,
+      q=>`The higher-order effects in "${q}" are best analyzed using which mathematical framework?`,
+      q=>`Which edge case directly contradicts a core assumption in "${q}"?`,
+      q=>`What second-order correction arises in "${q}" under non-ideal conditions?`,
+      q=>`Which counterexample best disproves the general claim made in "${q}"?`,
+    ],
+    mixed: [
+      q=>`Define the fundamental concept of "${q}".`,
+      q=>`Calculate the intermediate result in "${q}" under standard conditions.`,
+      q=>`Which edge case challenges the assumptions in "${q}"?`,
+      q=>`What is a practical application of "${q}"?`,
+      q=>`In "${q}", which law governs conservation of energy?`,
+      q=>`What advanced implication arises in "${q}" under extreme conditions?`,
+    ]
+  };
+
+  const pool = tpls[diff] || tpls['medium'];
+  const questions = [];
+
+  for(let i=0; i<n; i++) {
+    const qText    = pool[i % pool.length](topic);
+    const corrIdx  = i % opts;               // correct answer rotates through options
+    const options  = [];
+
+    for(let o=0; o<opts; o++) {
+      if(o === corrIdx) {
+      options.push(`The correct understanding of ${topic}`);
+      } else {
+        const wrongs = [
+          `An incorrect oversimplification of ${topic}`,
+          `A common misconception about ${topic}`,
+          `An unrelated concept often confused with ${topic}`,
+          `A partial explanation that misses the key point`
+        ];
+        options.push(wrongs[(o + i) % wrongs.length]);
+      }
+    }
+
+    questions.push({
+      question:      qText,
+      options,
+      correct_index: corrIdx,
+      explanation:   `This ${diff}-difficulty question tests core understanding of ${topic}.`
+    });
+  }
+  return questions;
+}
+
+// ═══════════════════════════════════
+// UTILS
+// ═══════════════════════════════════
+function toast(msg) {
+  const t=document.getElementById('errorToast');
+  t.textContent=msg; t.style.display='block';
+  setTimeout(()=>t.style.display='none',4000);
+}
+
+syncPreview(); // init preview on load
+</script>
+</body>
+</html>
